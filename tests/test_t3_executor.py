@@ -45,27 +45,26 @@ from cli_agent_dispatch.mcp.server import (
     [
         (None, None, None, ("antigravity", "gemini-4-hydrogen")),
         ("t3", None, None, ("antigravity", "gemini-4-hydrogen")),
-        ("t3-agy", None, "low", ("antigravity", "gemini-3.8-flash")),
-        ("t3-agy-flash-medium", None, None, ("antigravity", "gemini-3.8-flash")),
-        ("t3-agy-argon", None, None, ("antigravity", "gemini-4-argon")),
-        ("t3-agy-argon-high", None, None, ("antigravity", "gemini-4-argon")),
-        ("t3-agy-argon", None, "max", ("antigravity", "gemini-4-argon")),
-        ("t3-agy-argon-low", None, None, ("antigravity", "gemini-4-argon")),
+        ("t3-agy", None, "low", ("antigravity", "gemini-4-hydrogen")),
+        ("t3-agy-fast", None, None, ("antigravity", "gemini-4-hydrogen")),
+        ("t3-agy-regular", None, None, ("antigravity", "gemini-4-neon")),
+        ("t3-agy-pro", None, None, ("antigravity", "gemini-4-carbon")),
         ("t3-agy-neon", None, None, ("antigravity", "gemini-4-neon")),
         ("t3-agy-neon-xhigh", None, None, ("antigravity", "gemini-4-neon")),
         ("t3-agy-carbon", None, None, ("antigravity", "gemini-4-carbon")),
         ("t3-agy-hydrogen-xhigh", None, None, ("antigravity", "gemini-4-hydrogen")),
-        ("t3-opus", None, None, ("opencode", "google-agy/claude-opus-5-5")),
-        ("t3-agy-opus", None, None, ("opencode", "google-agy/claude-opus-5-5")),
-        ("t3-sonnet", None, None, ("opencode", "google-agy/claude-sonnet-5-5")),
-        ("t3-agy-sonnet", None, None, ("opencode", "google-agy/claude-sonnet-5-5")),
-        ("t3-gpt-oss", None, None, ("opencode", "google-agy/gpt-oss-120b-medium")),
-        ("t3-opencode", None, None, ("opencode", "litellm/flash-latest")),
-        ("t3-opencode-flash", None, None, ("opencode", "litellm/flash-latest")),
-        ("t3-opencode-flash-lite", None, None, ("opencode", "litellm/flash-lite-latest")),
-        ("t3-vertex", None, None, ("opencode", "litellm/flash-latest")),
-        ("t3-vertex-flash", None, None, ("opencode", "litellm/flash-latest")),
-        ("t3-vertex-flash-lite", None, None, ("opencode", "litellm/flash-lite-latest")),
+        ("t3-opus", None, None, ("opencode", "google-agy-acp/claude-opus-5-5-high")),
+        ("t3-agy-opus", None, None, ("opencode", "google-agy-acp/claude-opus-5-5-high")),
+        ("t3-sonnet", None, None, ("opencode", "google-agy-acp/claude-sonnet-5-5-high")),
+        ("t3-agy-sonnet", None, None, ("opencode", "google-agy-acp/claude-sonnet-5-5-high")),
+        ("t3-opencode", None, None, ("opencode", "litellm/fast")),
+        ("t3-opencode-fast", None, None, ("opencode", "litellm/fast")),
+        ("t3-opencode-regular", None, None, ("opencode", "litellm/regular")),
+        ("t3-opencode-pro", None, None, ("opencode", "litellm/pro")),
+        ("t3-opencode-lite", None, None, ("opencode", "litellm/lite")),
+        ("t3-vertex", None, None, ("opencode", "litellm/fast")),
+        ("t3-vertex-fast", None, None, ("opencode", "litellm/fast")),
+        ("t3-vertex-lite", None, None, ("opencode", "litellm/lite")),
         ("t3-openrouter", None, None, ("opencode", "litellm/deepseek-flash")),
         ("t3-openrouter-deepseek", None, None, ("opencode", "litellm/deepseek-flash")),
         ("t3-deepseek", None, None, ("opencode", "litellm/deepseek-flash")),
@@ -75,20 +74,38 @@ from cli_agent_dispatch.mcp.server import (
         ("t3-glm-flash", None, None, ("opencode", "litellm/glm-flash")),
         ("t3-qwen", None, None, ("opencode", "litellm/qwen-flash")),
         ("t3-qwen-max", None, None, ("opencode", "litellm/qwen-max")),
-        ("t3-opencode-argon", None, None, ("opencode", "litellm/argon")),
-        ("t3-opencode-agy-flash", None, None, ("opencode", "google-agy/gemini-3.8-flash")),
-        ("t3-opencode-agy-argon", None, None, ("opencode", "google-agy/gemini-4-argon")),
+        (
+            "t3-opencode-agy-fast",
+            None,
+            None,
+            ("opencode", "google-agy-acp/gemini-4-hydrogen-medium"),
+        ),
+        (
+            "t3-opencode-agy-regular",
+            None,
+            None,
+            ("opencode", "google-agy-acp/gemini-4-neon-medium"),
+        ),
+        (
+            "t3-opencode-agy-pro",
+            None,
+            None,
+            ("opencode", "google-agy-acp/gemini-4-carbon-medium"),
+        ),
         ("t3-opencode-glm", None, None, ("opencode", "litellm/glm")),
         ("t3-opencode-deepseek-pro", None, None, ("opencode", "litellm/deepseek-pro")),
-        ("t3/antigravity/gemini-4-argon-high", None, None, ("antigravity", "gemini-4-argon")),
-        ("t3/antigravity/gpt-oss-120b-medium", None, None, ("antigravity", "gpt-oss-120b-medium")),
+        ("t3/antigravity/gemini-4-neon-high", None, None, ("antigravity", "gemini-4-neon")),
         ("t3/opencode/litellm/qwen-max", None, None, ("opencode", "litellm/qwen-max")),
         ("t3/opencode/glm-flash", None, None, ("opencode", "litellm/glm-flash")),
-        ("t3-acp/gemini-3.8-flash-low", None, None, ("antigravity", "gemini-3.8-flash")),
-        ("t3-opencode/claude-opus-5-5", None, None, ("opencode", "google-agy/claude-opus-5-5")),
-        ("openai/t3-agy-argon-high", None, None, ("antigravity", "gemini-4-argon")),
+        ("t3-acp/gemini-4-hydrogen-low", None, None, ("antigravity", "gemini-4-hydrogen")),
+        (
+            "t3-opencode/claude-opus-5-5",
+            None,
+            None,
+            ("opencode", "google-agy-acp/claude-opus-5-5-high"),
+        ),
+        ("openai/t3-agy-pro", None, None, ("antigravity", "gemini-4-carbon")),
         ("glm", "opencode", None, ("opencode", "litellm/glm")),
-        ("gemini-3.8-flash-low", "opencode", None, ("opencode", "litellm/flash-latest")),
     ],
 )
 def test_normalize_t3_model_selection(
@@ -105,30 +122,24 @@ def test_normalize_t3_model_selection(
     [
         (None, None, None, ("antigravity", "gemini-4-hydrogen", {"thought_level": "medium"})),
         ("t3", None, None, ("antigravity", "gemini-4-hydrogen", {"thought_level": "medium"})),
-        ("t3-agy", None, "low", ("antigravity", "gemini-3.8-flash", {"thought_level": "low"})),
+        ("t3-agy", None, "low", ("antigravity", "gemini-4-hydrogen", {"thought_level": "low"})),
         (
-            "t3-agy-flash-medium",
+            "t3-agy-fast",
             None,
             None,
-            ("antigravity", "gemini-3.8-flash", {"thought_level": "medium"}),
+            ("antigravity", "gemini-4-hydrogen", {"thought_level": "medium"}),
         ),
         (
-            "t3-agy-argon",
+            "t3-agy-regular",
             None,
             None,
-            ("antigravity", "gemini-4-argon", {"thought_level": "medium"}),
+            ("antigravity", "gemini-4-neon", {"thought_level": "high"}),
         ),
         (
-            "t3-agy-argon-high",
+            "t3-agy-pro",
             None,
             None,
-            ("antigravity", "gemini-4-argon", {"thought_level": "high"}),
-        ),
-        (
-            "t3-agy-argon",
-            None,
-            "max",
-            ("antigravity", "gemini-4-argon", {"thought_level": "high"}),
+            ("antigravity", "gemini-4-carbon", {"thought_level": "medium"}),
         ),
         (
             "t3-agy-neon-xhigh",
@@ -149,24 +160,18 @@ def test_normalize_t3_model_selection(
             ("antigravity", "gemini-4-hydrogen", {"thought_level": "xhigh"}),
         ),
         (
-            "t3/antigravity/gemini-4-argon-high",
+            "t3/antigravity/gemini-4-neon-high",
             None,
             None,
-            ("antigravity", "gemini-4-argon", {"thought_level": "high"}),
+            ("antigravity", "gemini-4-neon", {"thought_level": "high"}),
         ),
         (
-            "t3-acp/gemini-3.8-flash-low",
+            "t3-acp/gemini-4-hydrogen-low",
             None,
             None,
-            ("antigravity", "gemini-3.8-flash", {"thought_level": "low"}),
+            ("antigravity", "gemini-4-hydrogen", {"thought_level": "low"}),
         ),
-        (
-            "t3/antigravity/gpt-oss-120b-medium",
-            None,
-            None,
-            ("antigravity", "gpt-oss-120b-medium", None),
-        ),
-        ("t3-vertex", None, None, ("opencode", "litellm/flash-latest", None)),
+        ("t3-vertex", None, None, ("opencode", "litellm/fast", None)),
     ],
 )
 def test_resolve_t3_model_selection_with_options(
@@ -186,13 +191,14 @@ def test_discover_t3_models_and_route_resolvers() -> None:
     assert "t3-deepseek" in models
     assert "t3-glm" in models
     assert "t3-qwen" in models
-    assert "t3-agy-flash" in models
-    assert "t3-agy-argon" in models
+    assert "t3-agy-fast" in models
+    assert "t3-agy-regular" in models
+    assert "t3-agy-pro" in models
     assert "t3-opencode-sonnet" in models
 
     assert resolve_openai_model("t3-vertex") == (ExecutorType.T3, "t3-vertex")
     assert resolve_openai_model("t3-openrouter") == (ExecutorType.T3, "t3-openrouter")
-    assert resolve_openai_model("t3-agy-flash") == (ExecutorType.T3, "t3-agy-flash")
+    assert resolve_openai_model("t3-agy-fast") == (ExecutorType.T3, "t3-agy-fast")
     assert resolve_openai_model("openai/t3-opencode-glm") == (ExecutorType.T3, "t3-opencode-glm")
     assert resolve_anthropic_model("t3-agy-opus") == (ExecutorType.T3, "t3-agy-opus")
     assert _resolve_session_executor("mcp:1234-5678", None) == ExecutorType.T3
@@ -405,7 +411,7 @@ async def test_t3_executor_launch_and_mid_thread_model_switch() -> None:
     assert res2.success is True
     client2 = FakeT3McpClient.instances[1]
     assert client2.configured_calls == [
-        ("mcp:unit-thread-1", "opencode", "google-agy/claude-sonnet-5-5")
+        ("mcp:unit-thread-1", "opencode", "google-agy-acp/claude-sonnet-5-5-high")
     ]
     assert client2.sent_calls == [("mcp:unit-thread-1", "Now switch to Sonnet and summarize")]
 
@@ -446,7 +452,7 @@ async def test_t3_executor_stream_and_cancel() -> None:
 async def test_mcp_server_tools_include_t3() -> None:
     models_json = json.loads(await list_available_models_tool())
     model_ids = [m["id"] for m in models_json["models"]]
-    assert "t3-agy-flash" in model_ids
+    assert "t3-agy-fast" in model_ids
     assert "t3-opencode-sonnet" in model_ids
 
     with (

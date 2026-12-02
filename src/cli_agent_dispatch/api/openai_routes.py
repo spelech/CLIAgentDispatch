@@ -40,7 +40,7 @@ STATIC_MODEL_ALIASES = [
 AVAILABLE_MODELS = [ModelCard(id=m) for m in STATIC_MODEL_ALIASES]
 
 
-def _build_available_models() -> list[ModelCard]:
+def _build_available_models(force_refresh: bool = False) -> list[ModelCard]:
     seen: set[str] = set()
     cards: list[ModelCard] = []
 
@@ -63,7 +63,8 @@ def _build_available_models() -> list[ModelCard]:
     for alias in ("opencode", "opencode-default", "opencode-small"):
         _add(alias)
 
-    for spec in build_agy_model_catalog():
+    discovered = discover_agy_models(force_refresh=force_refresh)
+    for spec in build_agy_model_catalog(discovered=discovered):
         _add(
             spec.litellm_model_name,
             reasoning_effort_levels=spec.reasoning_effort_levels,
@@ -77,9 +78,9 @@ def _build_available_models() -> list[ModelCard]:
 
 
 @router.get("/models", response_model=ModelListResponse, response_model_exclude_none=True)
-async def list_models() -> ModelListResponse:
+async def list_models(refresh: bool = False) -> ModelListResponse:
     """List available local agent models for OpenAI-compatible clients."""
-    return ModelListResponse(data=_build_available_models())
+    return ModelListResponse(data=_build_available_models(force_refresh=refresh))
 
 
 def _resolve_executor_and_model(model_name: str) -> tuple[ExecutorType, str | None]:
@@ -108,7 +109,6 @@ def _resolve_executor_and_model(model_name: str) -> tuple[ExecutorType, str | No
             k in name_lower
             for k in [
                 "agy",
-                "argon",
                 "neon",
                 "carbon",
                 "hydrogen",
@@ -116,7 +116,6 @@ def _resolve_executor_and_model(model_name: str) -> tuple[ExecutorType, str | No
                 "gemini",
                 "opus",
                 "sonnet",
-                "gpt-oss",
             ]
         )
     ):
@@ -307,7 +306,7 @@ async def create_chat_completion(
     if is_heartbeat_turn(request.messages):
         if exec_type == ExecutorType.T3:
             exec_type = ExecutorType.AGY
-            model_override = "gemini-3.8-flash-low"
+            model_override = "gemini-4-hydrogen-low"
 
         fast_inference = os.environ.get("OPENCLAW_HEARTBEAT_FAST_INFERENCE") == "1"
         if not fast_inference:
@@ -394,7 +393,7 @@ async def create_chat_completion(
     is_bg_cron = is_background_cron_turn(request.messages)
     if exec_type == ExecutorType.T3 and (is_sre or is_bg_cron):
         exec_type = ExecutorType.AGY
-        model_override = "gemini-3.8-flash-low"
+        model_override = "gemini-4-hydrogen-low"
 
     is_ephemeral = is_sre or is_bg_cron
     expires_at = time.time() + 86400 if is_ephemeral else None

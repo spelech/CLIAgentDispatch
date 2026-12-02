@@ -19,6 +19,10 @@ from cli_agent_dispatch.executors.base import BaseExecutor
 logger = logging.getLogger("CLIAgentDispatch.AgyExecutor")
 
 DEFAULT_AGY_MODELS: dict[str, str] = {
+    "gemini-4-hydrogen-low": "Gemini 4 Hydrogen (Low)",
+    "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen (Medium)",
+    "gemini-4-hydrogen-high": "Gemini 4 Hydrogen (High)",
+    "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen (XHigh)",
     "gemini-4-neon-low": "Gemini 4 Neon (Low)",
     "gemini-4-neon-medium": "Gemini 4 Neon (Medium)",
     "gemini-4-neon-high": "Gemini 4 Neon (High)",
@@ -26,23 +30,12 @@ DEFAULT_AGY_MODELS: dict[str, str] = {
     "gemini-4-carbon-low": "Gemini 4 Carbon (Low)",
     "gemini-4-carbon-medium": "Gemini 4 Carbon (Medium)",
     "gemini-4-carbon-high": "Gemini 4 Carbon (High)",
-    "gemini-4-argon-low": "Gemini 4 Argon (Low)",
-    "gemini-4-argon-medium": "Gemini 4 Argon (Medium)",
-    "gemini-4-argon-high": "Gemini 4 Argon (High)",
-    "gemini-4-hydrogen-low": "Gemini 4 Hydrogen (Low)",
-    "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen (Medium)",
-    "gemini-4-hydrogen-high": "Gemini 4 Hydrogen (High)",
-    "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen (XHigh)",
-    "gemini-3.8-flash-low": "Gemini 3.8 Flash (Low)",
-    "gemini-3.8-flash-medium": "Gemini 3.8 Flash (Medium)",
-    "gemini-3.8-flash-high": "Gemini 3.8 Flash (High)",
     "claude-sonnet-5-5-low": "Claude Sonnet 5.5 (Low)",
     "claude-sonnet-5-5-medium": "Claude Sonnet 5.5 (Medium)",
     "claude-sonnet-5-5-high": "Claude Sonnet 5.5 (High)",
     "claude-opus-5-5-low": "Claude Opus 5.5 (Low)",
     "claude-opus-5-5-medium": "Claude Opus 5.5 (Medium)",
     "claude-opus-5-5-high": "Claude Opus 5.5 (High)",
-    "gpt-oss-120b-medium": "GPT-OSS 120B (Medium)",
 }
 
 _TIER_ORDER: tuple[str, ...] = ("low", "medium", "high", "xhigh", "max")
@@ -53,18 +46,21 @@ KNOWN_AGY_LITELLM_NAMES: dict[str, str] = {
     "gemini-4-hydrogen": "agy-hydrogen",
     "gemini-4-neon": "agy-neon",
     "gemini-4-carbon": "agy-carbon",
-    "gemini-4-argon": "agy-argon",
-    "gemini-3.8-flash": "agy-flash",
     "claude-opus-5-5": "agy-opus",
     "claude-sonnet-5-5": "agy-sonnet",
-    "gpt-oss-120b": "agy-gpt-oss",
     "gemini-pro-orchestrator-neon": "agy-orchestrator-neon",
     "gemini-pro-orchestrator": "agy-orchestrator-carbon",
     "gemini-pro-orchestrator-argon": "agy-orchestrator-argon",
 }
 
+# Semantic tier aliases -> ordered Gemini base slugs (fast < regular < pro)
+AGY_SEMANTIC_TIER_SLUGS: dict[str, str] = {
+    "agy-fast": "gemini-4-hydrogen",
+    "agy-regular": "gemini-4-neon",
+    "agy-pro": "gemini-4-carbon",
+}
+
 _HIGH_DEFAULT_BASE_SLUGS: set[str] = {
-    "gemini-3.8-flash",
     "claude-opus-5-5",
     "claude-sonnet-5-5",
 }
@@ -182,12 +178,8 @@ def discover_agy_models_with_status(force_refresh: bool = False) -> tuple[dict[s
 
 
 def discover_agy_models(force_refresh: bool = False) -> dict[str, str]:
-    """Discover available agy models via `agy models`, merged with default fallback entries."""
-    live_or_default, from_live = discover_agy_models_with_status(force_refresh=force_refresh)
-    if from_live:
-        merged = dict(DEFAULT_AGY_MODELS)
-        merged.update(live_or_default)
-        return merged
+    """Discover live agy models via `agy models` (falls back to DEFAULT_AGY_MODELS only on failure)."""
+    live_or_default, _ = discover_agy_models_with_status(force_refresh=force_refresh)
     return live_or_default
 
 
@@ -264,17 +256,25 @@ def build_agy_model_catalog(
         )
 
     if include_default_alias and specs:
+        by_slug = {s.base_slug: s for s in specs}
+        tier_specs: list[AgyBaseModelSpec] = []
+        for tier_alias, target_slug in AGY_SEMANTIC_TIER_SLUGS.items():
+            target_spec = by_slug.get(target_slug)
+            if target_spec is not None:
+                tier_specs.append(target_spec.model_copy(update={"litellm_model_name": tier_alias}))
+
         default_clean = _DISPLAY_TIER_RE.sub("", settings.agy_default_model).strip().lower()
         default_spec = next(
             (s for s in specs if s.display_name.lower() == default_clean),
             None,
         )
         if default_spec is None:
-            default_spec = next(
-                (s for s in specs if s.litellm_model_name == "agy-flash"),
-                specs[0],
-            )
-        specs.insert(0, default_spec.model_copy(update={"litellm_model_name": "agy"}))
+            default_spec = by_slug.get(AGY_SEMANTIC_TIER_SLUGS["agy-fast"], specs[0])
+        specs = [
+            default_spec.model_copy(update={"litellm_model_name": "agy"}),
+            *tier_specs,
+            *specs,
+        ]
 
     return specs
 
@@ -359,6 +359,29 @@ def normalize_agy_model(model: str | None, explicit_effort: str | None = None) -
                     return _pick_tier_display_name(parent, resolved_effort)
             return display_name
 
+    # Semantic tier aliases (including effort-suffixed forms like agy-fast-high, agy-regular-xhigh)
+    for tier_alias, target_slug in AGY_SEMANTIC_TIER_SLUGS.items():
+        bare_tier = tier_alias.removeprefix("agy-")
+        if m in (tier_alias, bare_tier) or m.startswith((f"{tier_alias}-", f"{bare_tier}-")):
+            target_spec = next(
+                (
+                    s
+                    for s in catalog
+                    if s.litellm_model_name == tier_alias or s.base_slug == target_slug
+                ),
+                None,
+            )
+            eff = resolved_effort
+            if eff is None:
+                if "xhigh" in m or "max" in m:
+                    eff = "xhigh"
+                elif "high" in m:
+                    eff = "high"
+                elif "low" in m:
+                    eff = "low"
+            if target_spec is not None:
+                return _pick_tier_display_name(target_spec, eff)
+
     if "neon" in m:
         if resolved_effort in ("xhigh", "max") or "xhigh" in m or "max" in m:
             return "Gemini 4 Neon (XHigh)"
@@ -384,13 +407,6 @@ def normalize_agy_model(model: str | None, explicit_effort: str | None = None) -
             return "Gemini 4 Hydrogen (Low)"
         return "Gemini 4 Hydrogen (Medium)"
 
-    if "argon" in m:
-        if resolved_effort in ("high", "xhigh", "max") or "high" in m or "max" in m:
-            return "Gemini 4 Argon (High)"
-        if resolved_effort == "low" or "low" in m:
-            return "Gemini 4 Argon (Low)"
-        return "Gemini 4 Argon (Medium)"
-
     if "opus" in m:
         if resolved_effort in ("high", "xhigh", "max") or (
             not resolved_effort and (m == "agy-opus" or "high" in m or "max" in m)
@@ -409,15 +425,14 @@ def normalize_agy_model(model: str | None, explicit_effort: str | None = None) -
             return "Claude Sonnet 5.5 (Low)"
         return "Claude Sonnet 5.5 (Medium)"
 
-    if "oss" in m or "gpt" in m:
-        return "GPT-OSS 120B (Medium)"
-
-    if "gemini" in m or "flash" in m:
+    if "gemini" in m:
+        if resolved_effort in ("xhigh", "max") or "xhigh" in m or "max" in m:
+            return "Gemini 4 Hydrogen (XHigh)"
         if resolved_effort == "low" or "low" in m:
-            return "Gemini 3.8 Flash (Low)"
-        if resolved_effort in ("high", "xhigh", "max") or "high" in m or "max" in m:
-            return "Gemini 3.8 Flash (High)"
-        return "Gemini 3.8 Flash (Medium)"
+            return "Gemini 4 Hydrogen (Low)"
+        if resolved_effort == "high" or "high" in m:
+            return "Gemini 4 Hydrogen (High)"
+        return "Gemini 4 Hydrogen (Medium)"
 
     return raw
 

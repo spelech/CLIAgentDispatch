@@ -145,7 +145,9 @@ async def test_list_available_models_tool():
     assert data["count"] >= 5
     model_ids = [m["id"] for m in data["models"]]
     assert "agy" in model_ids
-    assert "gemini-3.8-flash" in model_ids
+    assert "agy-fast" in model_ids
+    assert "agy-regular" in model_ids
+    assert "agy-pro" in model_ids
     assert "claude-sonnet-5.5" in model_ids
     assert "opencode-default" in model_ids
 

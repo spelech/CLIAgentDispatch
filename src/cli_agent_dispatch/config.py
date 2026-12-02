@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
     # Antigravity (agy) Configuration
     agy_path: str = Field(default=os.path.expanduser("~/.local/bin/agy"), alias="AGY_PATH")
-    agy_default_model: str = Field(default="Gemini 3.8 Flash (Low)", alias="AGY_MODEL")
+    agy_default_model: str = Field(default="Gemini 4 Hydrogen (Low)", alias="AGY_MODEL")
 
     # T3 Code (t3) Configuration
     t3_server_url: str = Field(default="http://127.0.0.1:3773", alias="T3_SERVER_URL")

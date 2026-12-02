@@ -30,13 +30,16 @@ async def test_list_models(async_client):
     cards_by_id = {m["id"]: m for m in data["data"]}
     assert "opencode" in cards_by_id
     assert "agy" in cards_by_id
+    assert "agy-fast" in cards_by_id
+    assert "agy-regular" in cards_by_id
+    assert "agy-pro" in cards_by_id
     assert "agy-hydrogen" in cards_by_id
     assert "agy-neon" in cards_by_id
     assert "agy-carbon" in cards_by_id
-    assert "agy-argon" in cards_by_id
     assert "agy-opus" in cards_by_id
     assert "agy-sonnet" in cards_by_id
-    assert "agy-flash" in cards_by_id
+    assert "agy-argon" not in cards_by_id
+    assert "agy-flash" not in cards_by_id
     assert cards_by_id["agy-hydrogen"]["reasoning_effort_levels"] == [
         "low",
         "medium",
@@ -44,6 +47,12 @@ async def test_list_models(async_client):
         "xhigh",
     ]
     assert cards_by_id["agy-hydrogen"]["default_reasoning_effort"] == "medium"
+    assert cards_by_id["agy-fast"]["reasoning_effort_levels"] == [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+    ]
     # Tier-suffixed clutter must not be advertised in /v1/models
     assert "agy-argon-high" not in cards_by_id
     assert "agy-argon-low" not in cards_by_id
