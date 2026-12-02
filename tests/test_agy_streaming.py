@@ -17,31 +17,32 @@ def test_normalize_agy_model():
     assert normalize_agy_model(None) == settings.agy_default_model
     assert normalize_agy_model("claude-3-5-sonnet") == "Claude Sonnet 5.5 (Medium)"
     assert normalize_agy_model("claude-opus") == "Claude Opus 5.5 (Medium)"
-    assert normalize_agy_model("gpt-oss-120b") == "GPT-OSS 120B (Medium)"
-    assert normalize_agy_model("gemini-flash-low") == "Gemini 3.8 Flash (Low)"
-    assert normalize_agy_model("gemini-flash-high") == "Gemini 3.8 Flash (High)"
     assert normalize_agy_model("custom-exact-name") == "custom-exact-name"
 
-    # Exact IDs & Argon models
-    assert normalize_agy_model("gemini-4-argon-medium") == "Gemini 4 Argon (Medium)"
-    assert normalize_agy_model("gemini-4-argon-high") == "Gemini 4 Argon (High)"
-    assert normalize_agy_model("gemini-4-argon-low") == "Gemini 4 Argon (Low)"
-    assert normalize_agy_model("agy-argon") == "Gemini 4 Argon (Medium)"
-    assert normalize_agy_model("agy-argon-high") == "Gemini 4 Argon (High)"
-    assert normalize_agy_model("agy-argon-low") == "Gemini 4 Argon (Low)"
-    assert normalize_agy_model("argon") == "Gemini 4 Argon (Medium)"
+    # Semantic tier aliases (fast -> hydrogen, regular -> neon, pro -> carbon)
+    assert normalize_agy_model("agy-fast") == "Gemini 4 Hydrogen (Medium)"
+    assert normalize_agy_model("agy-fast-high") == "Gemini 4 Hydrogen (High)"
+    assert normalize_agy_model("agy-regular") == "Gemini 4 Neon (Medium)"
+    assert normalize_agy_model("agy-regular-xhigh") == "Gemini 4 Neon (XHigh)"
+    assert normalize_agy_model("agy-pro") == "Gemini 4 Carbon (Medium)"
+    assert normalize_agy_model("agy-pro-high") == "Gemini 4 Carbon (High)"
+
+    # Exact IDs & Gemini 4 models
+    assert normalize_agy_model("gemini-4-hydrogen-medium") == "Gemini 4 Hydrogen (Medium)"
+    assert normalize_agy_model("gemini-4-neon-high") == "Gemini 4 Neon (High)"
+    assert normalize_agy_model("gemini-4-carbon-low") == "Gemini 4 Carbon (Low)"
     assert normalize_agy_model("agy-opus") == "Claude Opus 5.5 (High)"
     assert normalize_agy_model("agy-sonnet") == "Claude Sonnet 5.5 (High)"
-    assert normalize_agy_model("openai/gemini-4-argon-medium") == "Gemini 4 Argon (Medium)"
-    assert normalize_agy_model("litellm/agy-argon-high") == "Gemini 4 Argon (High)"
+    assert normalize_agy_model("openai/gemini-4-neon-medium") == "Gemini 4 Neon (Medium)"
+    assert normalize_agy_model("litellm/agy-pro-high") == "Gemini 4 Carbon (High)"
 
 
 def test_discover_agy_models_parses_spinner_and_ansi():
     fake_stdout = (
         "\r\x1b[36m⠋\x1b[0m Fetching available models..."
         "\r\x1b[36m⠙\x1b[0m Fetching available models...\r"
-        "gemini-4-argon-medium     Gemini 4 Argon (Medium)\n"
-        "gemini-4-argon-high       Gemini 4 Argon (High)\n"
+        "gemini-4-hydrogen-low     Gemini 4 Hydrogen (Low)\n"
+        "gemini-4-neon-high        Gemini 4 Neon (High)\n"
         "custom-agy-exp-high       Custom Experimental (High)\n"
     )
     mock_proc = MagicMock(returncode=0, stdout=fake_stdout, stderr="")
@@ -51,10 +52,18 @@ def test_discover_agy_models_parses_spinner_and_ansi():
     ):
         models = discover_agy_models(force_refresh=True)
 
-    for k, v in DEFAULT_AGY_MODELS.items():
-        assert models[k] == v
+    assert set(models.keys()) == {
+        "gemini-4-hydrogen-low",
+        "gemini-4-neon-high",
+        "custom-agy-exp-high",
+    }
+    assert "gemini-4-carbon-high" not in models
     assert models["custom-agy-exp-high"] == "Custom Experimental (High)"
     assert normalize_agy_model("custom-agy-exp-high") == "Custom Experimental (High)"
+
+    with patch("cli_agent_dispatch.executors.agy._resolve_agy_binary", return_value=None):
+        fallback = discover_agy_models(force_refresh=True)
+    assert fallback == DEFAULT_AGY_MODELS
 
 
 @pytest.mark.asyncio
@@ -275,14 +284,14 @@ async def test_agy_execute_stream_emits_reasoning_delta_for_tools(tmp_path):
 def test_resolve_agy_effort_and_env():
     from cli_agent_dispatch.executors.agy import _build_agy_subprocess_env, resolve_agy_effort
 
-    assert resolve_agy_effort("agy-argon", None) is None
-    assert resolve_agy_effort("agy-argon-xhigh", None) == "xhigh"
-    assert resolve_agy_effort("agy-argon-max", None) == "max"
-    assert resolve_agy_effort("gemini-4-argon", "high") == "high"
-    assert resolve_agy_effort("gemini-4-argon", "extra_high") == "xhigh"
-    assert resolve_agy_effort("gemini-4-argon", "minimal") == "low"
-    assert normalize_agy_model("agy-argon-xhigh") == "Gemini 4 Argon (High)"
-    assert normalize_agy_model("agy-argon-max") == "Gemini 4 Argon (High)"
+    assert resolve_agy_effort("agy-regular", None) is None
+    assert resolve_agy_effort("agy-regular-xhigh", None) == "xhigh"
+    assert resolve_agy_effort("agy-regular-max", None) == "max"
+    assert resolve_agy_effort("gemini-4-neon", "high") == "high"
+    assert resolve_agy_effort("gemini-4-neon", "extra_high") == "xhigh"
+    assert resolve_agy_effort("gemini-4-neon", "minimal") == "low"
+    assert normalize_agy_model("agy-regular-xhigh") == "Gemini 4 Neon (XHigh)"
+    assert normalize_agy_model("agy-pro-max") == "Gemini 4 Carbon (High)"
 
     env = _build_agy_subprocess_env("/containers")
     assert env["AGY_CLI_OSC7501"] == "off"

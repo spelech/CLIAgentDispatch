@@ -110,4 +110,4 @@ async def test_heartbeat_bypass_with_fast_inference_env_var(monkeypatch):
             mock_dispatch.assert_called_once()
             task_req: TaskRequest = mock_dispatch.call_args[0][0]
             assert task_req.executor == ExecutorType.AGY
-            assert task_req.model == "gemini-3.8-flash-low"
+            assert task_req.model == "gemini-4-hydrogen-low"

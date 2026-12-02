@@ -17,8 +17,8 @@ LIVE_MODELS = {
     "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen (Medium)",
     "gemini-4-hydrogen-high": "Gemini 4 Hydrogen (High)",
     "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen (XHigh)",
-    "gemini-3.8-flash-low": "Gemini 3.8 Flash (Low)",
-    "gemini-3.8-flash-high": "Gemini 3.8 Flash (High)",
+    "gemini-4-neon-low": "Gemini 4 Neon (Low)",
+    "gemini-4-neon-high": "Gemini 4 Neon (High)",
 }
 
 
@@ -122,11 +122,11 @@ async def test_sync_creates_updates_prunes_and_preserves_non_managed(monkeypatch
                 "litellm_params": {"model": "ollama_chat/gemma4"},
                 "model_info": {"id": "ui-123", "db_model": True},
             },
-            # Static YAML conflict for agy-flash -> MUST SKIP
+            # Static YAML conflict for agy-neon -> MUST SKIP
             {
-                "model_name": "agy-flash",
-                "litellm_params": {"model": "openai/agy-flash"},
-                "model_info": {"id": "yaml-flash", "db_model": False},
+                "model_name": "agy-neon",
+                "litellm_params": {"model": "openai/agy-neon"},
+                "model_info": {"id": "yaml-neon", "db_model": False},
             },
         ]
     }
@@ -152,7 +152,7 @@ async def test_sync_creates_updates_prunes_and_preserves_non_managed(monkeypatch
     assert "agy" in result.created
     assert result.updated == ["agy-hydrogen"]
     assert result.deleted == ["agy-retired"]
-    assert result.skipped_conflicts == ["agy-flash"]
+    assert result.skipped_conflicts == ["agy-neon"]
     assert result.errors == []
 
     delete_calls = [

@@ -49,17 +49,19 @@ T3_STATIC_ALIASES: list[str] = [
     "t3-qwen-flash",
     "t3-qwen-max",
     "t3-agy",
-    "t3-agy-flash",
-    "t3-agy-argon",
+    "t3-agy-fast",
+    "t3-agy-regular",
+    "t3-agy-pro",
+    "t3-agy-hydrogen",
     "t3-agy-neon",
     "t3-agy-carbon",
-    "t3-agy-hydrogen",
     "t3-agy-opus",
     "t3-agy-sonnet",
     "t3-opencode",
-    "t3-opencode-flash",
-    "t3-opencode-flash-lite",
-    "t3-opencode-argon",
+    "t3-opencode-fast",
+    "t3-opencode-regular",
+    "t3-opencode-pro",
+    "t3-opencode-lite",
     "t3-opencode-opus",
     "t3-opencode-sonnet",
     "t3-opencode-glm",
@@ -119,31 +121,34 @@ def _normalize_opencode_slug(raw_slug: str) -> str:
     if "/" in slug:
         return slug
     lower = slug.lower()
-    # Explicit Google AGY models (routed via OpenCode's google-agy plugin)
+    # Explicit Google AGY models (routed via OpenCode's google-agy-acp plugin)
     if "opus" in lower:
-        return "google-agy/claude-opus-5-5"
+        return "google-agy-acp/claude-opus-5-5-high"
     if "sonnet" in lower or "claude" in lower:
-        return "google-agy/claude-sonnet-5-5"
-    if "gpt-oss" in lower or "oss-120b" in lower:
-        return "google-agy/gpt-oss-120b-medium"
-    if "agy-argon" in lower or "google-agy/argon" in lower:
-        return "google-agy/gemini-4-argon"
-    if "agy-flash" in lower or "google-agy/flash" in lower:
-        return "google-agy/gemini-3.8-flash"
+        return "google-agy-acp/claude-sonnet-5-5-high"
+    if "agy-pro" in lower or "carbon" in lower:
+        return "google-agy-acp/gemini-4-carbon-medium"
+    if "agy-regular" in lower or "neon" in lower:
+        return "google-agy-acp/gemini-4-neon-medium"
+    if "agy-fast" in lower or "hydrogen" in lower:
+        return "google-agy-acp/gemini-4-hydrogen-medium"
 
     # Vertex AI models (via OpenCode LiteLLM Gateway)
-    if lower in ("flash-lite", "flash-lite-latest", "vertex-flash-lite"):
-        return "litellm/flash-lite-latest"
+    if lower in ("lite", "vertex-lite"):
+        return "litellm/lite"
+    if lower in ("pro", "vertex-pro"):
+        return "litellm/pro"
+    if lower in ("regular", "vertex-regular"):
+        return "litellm/regular"
     if lower in (
+        "fast",
         "vertex",
-        "vertex-flash",
-        "flash",
-        "flash-latest",
+        "vertex-fast",
         "default",
         "opencode",
         "opencode-default",
     ):
-        return "litellm/flash-latest"
+        return "litellm/fast"
 
     # OpenRouter & LiteLLM Gateway models
     if lower in ("openrouter", "deepseek", "deepseek-flash", "deepseek-v4.1-flash"):
@@ -316,15 +321,13 @@ def resolve_t3_model_selection(
         sub_model = raw.split("/", 1)[1].strip()
         return ("opencode", _normalize_opencode_slug(sub_model), None)
 
-    # 2. Direct OpenCode prefixes: google-agy/* or litellm/*
-    if lower.startswith("google-agy/") or lower.startswith("litellm/"):
+    # 2. Direct OpenCode prefixes: google-agy-acp/* or litellm/*
+    if lower.startswith("google-agy-acp/") or lower.startswith("litellm/"):
         return ("opencode", raw, None)
 
     # 3. Direct Antigravity ACP model slugs (bare or legacy tier-suffixed)
     if lower.startswith(
         (
-            "gemini-3.8-flash",
-            "gemini-4-argon",
             "gemini-4-neon",
             "gemini-4-carbon",
             "gemini-4-hydrogen",
@@ -337,10 +340,14 @@ def resolve_t3_model_selection(
         return ("antigravity", slug, opts)
 
     # 4. Explicit `t3-vertex*` / `t3-openrouter*` / `t3-opencode*` / `t3-deepseek*` aliases
-    if lower in ("t3-vertex", "t3-vertex-flash"):
-        return ("opencode", "litellm/flash-latest", None)
-    if lower in ("t3-vertex-flash-lite", "t3-opencode-flash-lite"):
-        return ("opencode", "litellm/flash-lite-latest", None)
+    if lower in ("t3-vertex", "t3-vertex-fast", "t3-opencode-fast"):
+        return ("opencode", "litellm/fast", None)
+    if lower in ("t3-vertex-lite", "t3-opencode-lite"):
+        return ("opencode", "litellm/lite", None)
+    if lower in ("t3-vertex-regular", "t3-opencode-regular"):
+        return ("opencode", "litellm/regular", None)
+    if lower in ("t3-vertex-pro", "t3-opencode-pro"):
+        return ("opencode", "litellm/pro", None)
     if lower in (
         "t3-openrouter",
         "t3-openrouter-deepseek",
@@ -362,45 +369,38 @@ def resolve_t3_model_selection(
     if lower in (
         "t3-opencode",
         "t3-opencode-default",
-        "t3-opencode-flash",
-        "t3-flash-latest",
     ):
-        return ("opencode", "litellm/flash-latest", None)
+        return ("opencode", "litellm/fast", None)
     if lower.startswith("t3-opencode-"):
         suffix = raw[len("t3-opencode-") :].strip()
         return ("opencode", _normalize_opencode_slug(suffix), None)
 
-    # 5. Claude / GPT-OSS aliases -> route via OpenCode's google-agy plugin inside T3
+    # 5. Claude aliases -> route via OpenCode's google-agy-acp plugin inside T3
     if "opus" in lower:
-        return ("opencode", "google-agy/claude-opus-5-5", None)
+        return ("opencode", "google-agy-acp/claude-opus-5-5-high", None)
     if "sonnet" in lower or "claude" in lower:
-        return ("opencode", "google-agy/claude-sonnet-5-5", None)
-    if "gpt-oss" in lower or "oss-120b" in lower:
-        return ("opencode", "google-agy/gpt-oss-120b-medium", None)
+        return ("opencode", "google-agy-acp/claude-sonnet-5-5-high", None)
 
     # 6. Explicit provider="opencode"
     if explicit_prov == "opencode":
         cleaned = raw[3:].lstrip("-_") if lower.startswith("t3") else raw
         return ("opencode", _normalize_opencode_slug(cleaned or "default"), None)
 
-    # 7. Gemini 4 family aliases -> Antigravity ACP
-    if "neon" in lower:
+    # 7. Semantic tier & Gemini 4 family aliases -> Antigravity ACP
+    if "regular" in lower or "neon" in lower:
         tier = _resolve_tier(lower, effort, default_tier="high", allow_xhigh=True)
         return ("antigravity", "gemini-4-neon", {"thought_level": tier})
-    if "carbon" in lower:
+    if "pro" in lower or "carbon" in lower:
         tier = _resolve_tier(lower, effort, default_tier="medium")
         return ("antigravity", "gemini-4-carbon", {"thought_level": tier})
-    if "hydrogen" in lower:
+    if "fast" in lower or "hydrogen" in lower:
         tier = _resolve_tier(lower, effort, default_tier="medium", allow_xhigh=True)
         return ("antigravity", "gemini-4-hydrogen", {"thought_level": tier})
-    if "argon" in lower:
-        tier = _resolve_tier(lower, effort, default_tier="medium")
-        return ("antigravity", "gemini-4-argon", {"thought_level": tier})
 
-    # 8. Explicit `t3-agy*` aliases
+    # 8. Explicit `t3-agy*` aliases -> Gemini 4 Hydrogen
     if lower.startswith("t3-agy"):
-        tier = _resolve_tier(lower, effort, default_tier="high")
-        return ("antigravity", "gemini-3.8-flash", {"thought_level": tier})
+        tier = _resolve_tier(lower, effort, default_tier="medium", allow_xhigh=True)
+        return ("antigravity", "gemini-4-hydrogen", {"thought_level": tier})
 
     # 9. Default `t3` -> Gemini 4 Hydrogen (Medium); explicit `t3-flash` / `t3-gemini` -> Flash
     if lower in ("t3", "t3-default"):

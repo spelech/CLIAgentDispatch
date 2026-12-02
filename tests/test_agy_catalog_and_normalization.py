@@ -41,6 +41,13 @@ def test_build_agy_model_catalog_groups_tiers_and_derives_future_models():
     by_name = {spec.litellm_model_name: spec for spec in catalog}
 
     assert "agy" in by_name
+    assert "agy-fast" in by_name
+    assert "agy-regular" in by_name
+    assert "agy-pro" in by_name
+    assert by_name["agy-fast"].base_slug == "gemini-4-hydrogen"
+    assert by_name["agy-regular"].base_slug == "gemini-4-neon"
+    assert by_name["agy-pro"].base_slug == "gemini-4-carbon"
+
     assert by_name["agy-hydrogen"].base_slug == "gemini-4-hydrogen"
     assert by_name["agy-hydrogen"].reasoning_effort_levels == ["low", "medium", "high", "xhigh"]
     assert by_name["agy-hydrogen"].default_reasoning_effort == "medium"
@@ -49,14 +56,10 @@ def test_build_agy_model_catalog_groups_tiers_and_derives_future_models():
 
     assert by_name["agy-neon"].reasoning_effort_levels == ["low", "medium", "high", "xhigh"]
     assert by_name["agy-carbon"].reasoning_effort_levels == ["low", "medium", "high"]
-    assert by_name["agy-argon"].reasoning_effort_levels == ["low", "medium", "high"]
-    assert by_name["agy-flash"].default_reasoning_effort == "high"
     assert by_name["agy-opus"].brand == "anthropic"
     assert by_name["agy-opus"].max_input_tokens == 200000
     assert by_name["agy-opus"].default_reasoning_effort == "high"
     assert by_name["agy-sonnet"].default_reasoning_effort == "high"
-    assert by_name["agy-gpt-oss"].reasoning_effort_levels == ["medium"]
-    assert by_name["agy-gpt-oss"].default_reasoning_effort == "medium"
 
     assert by_name["agy-orchestrator-neon"].reasoning_effort_levels == []
     assert by_name["agy-orchestrator-neon"].default_reasoning_effort is None
@@ -102,8 +105,8 @@ def test_normalize_agy_model_uses_explicit_effort_for_known_and_future_models():
         assert agy_mod.normalize_agy_model("agy-gemini-5-titanium") == "Gemini 5 Titanium (High)"
         # Requested effort higher than available falls back to highest available tier
         assert (
-            agy_mod.normalize_agy_model("agy-argon", explicit_effort="xhigh")
-            == "Gemini 4 Argon (High)"
+            agy_mod.normalize_agy_model("agy-pro", explicit_effort="xhigh")
+            == "Gemini 4 Carbon (High)"
         )
 
 
